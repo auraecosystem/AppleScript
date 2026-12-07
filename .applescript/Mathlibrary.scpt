@@ -1,4 +1,3 @@
-
 -- MathLibrary.scpt
 -- Reusable library of mathematical handlers
 
