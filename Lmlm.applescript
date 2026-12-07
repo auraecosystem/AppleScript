@@ -115,7 +115,7 @@ on run argv
             try
                 set temporaryDirectory to do shell script "mktemp -d " & quoted form of (pdfFolderPOSIX & ".lmlm-merge.XXXXXX")
                 set temporaryOutput to temporaryDirectory & "/merged.pdf"
-                set mergeCommand to "command -v pdfunite >/dev/null 2>&1 || { echo 'Required dependency not found: pdfunite (Poppler).' >&2; exit 127; }; pdfunite"
+                set mergeCommand to "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; command -v pdfunite >/dev/null 2>&1 || { echo 'Required dependency not found: pdfunite (Poppler).' >&2; exit 127; }; pdfunite"
                 repeat with sourcePath in pdfSourcePaths
                     set mergeCommand to mergeCommand & " " & quoted form of (sourcePath as text)
                 end repeat
@@ -145,7 +145,7 @@ on run argv
             try
                 set temporaryDirectory to do shell script "mktemp -d " & quoted form of (imageFolderPOSIX & ".lmlm-archive.XXXXXX")
                 set temporaryOutput to temporaryDirectory & "/images.zip"
-                set archiveCommand to "command -v zip >/dev/null 2>&1 || { echo 'Required dependency not found: zip.' >&2; exit 127; }; zip -q -j " & quoted form of temporaryOutput
+                set archiveCommand to "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; command -v zip >/dev/null 2>&1 || { echo 'Required dependency not found: zip.' >&2; exit 127; }; zip -q -j " & quoted form of temporaryOutput
                 repeat with sourcePath in imageSourcePaths
                     set archiveCommand to archiveCommand & " " & quoted form of (sourcePath as text)
                 end repeat
@@ -220,7 +220,7 @@ on sortTextList(inputList)
     set itemCount to count of sortedList
     repeat with i from 1 to itemCount
         repeat with j from (i + 1) to itemCount
-            if (item j of sortedList as text) comes before (item i of sortedList as text) then
+            if (item j of sortedList) comes before (item i of sortedList) then
                 set temporaryItem to item i of sortedList
                 set item i of sortedList to item j of sortedList
                 set item j of sortedList to temporaryItem
