@@ -38,6 +38,16 @@ on run argv
             end if
         end if
         set downloadFiles to every file of downloadsAlias
+        set existingPDFFiles to {}
+        set existingImageFiles to {}
+        if dryRun then
+            if exists folder "PDFs" of downloadsAlias then
+                set existingPDFFiles to every file of (folder "PDFs" of downloadsAlias)
+            end if
+            if exists folder "Images" of downloadsAlias then
+                set existingImageFiles to every file of (folder "Images" of downloadsAlias)
+            end if
+        end if
     end tell
 
     -- Move only matching top-level files. Generated outputs are not top-level inputs.
@@ -78,6 +88,18 @@ on run argv
         end repeat
         repeat with sourceName in movedImageNames
             set end of imageSourcePaths to imageFolderPOSIX & (sourceName as text)
+        end repeat
+        repeat with currentFile in existingPDFFiles
+            tell application "Finder" to set currentName to name of currentFile
+            if my hasExtension(currentName, ".pdf") and not my isMergedOutput(currentName) then
+                set end of pdfSourcePaths to POSIX path of (currentFile as alias)
+            end if
+        end repeat
+        repeat with currentFile in existingImageFiles
+            tell application "Finder" to set currentName to name of currentFile
+            if (my hasExtension(currentName, ".jpg") or my hasExtension(currentName, ".jpeg") or my hasExtension(currentName, ".png")) and not my isImageArchive(currentName) then
+                set end of imageSourcePaths to POSIX path of (currentFile as alias)
+            end if
         end repeat
     else
         tell application "Finder"
