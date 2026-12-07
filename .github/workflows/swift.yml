@@ -1,22 +1,27 @@
-# This workflow will build a Swift project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-swift
-
-name: Swift
+name: LMLM Automation Validation
 
 on:
   push:
-    branches: [ "development" ]
+    branches: ["main"]
+    paths:
+      - "Lmlm.applescript"
+      - ".github/workflows/swift.yml"
   pull_request:
-    branches: [ "development" ]
+    branches: ["main"]
+    paths:
+      - "Lmlm.applescript"
+      - ".github/workflows/swift.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  compile-applescript:
+    name: Compile LMLM AppleScript
     runs-on: macos-latest
-
     steps:
-    - uses: actions/checkout@v4
-    - name: Build
-      run: swift build -v
-    - name: Run tests
-      run: swift test -v
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Compile script without executing it
+        run: osacompile -o "$RUNNER_TEMP/Lmlm.scpt" Lmlm.applescript
