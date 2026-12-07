@@ -7,19 +7,7 @@ import Foundation
 
 /** Describes the location of an object in its source file.
 */
-class SourceInfo: CustomStringConvertible {
-	
-	init(filename: String, line: Int, column: Int) {
-		self.filename = filename
-		self.line = line
-		self.column = column
-	}
-	
-	// MARK: - CustomStringConvertible
-	
-	var description: String {
-		return "\(filename.lastPathComponent)[\(line):\(column)]"
-	}
+struct SourceInfo {
 	
 	// MARK: - Derived properties
 	
@@ -38,4 +26,11 @@ class SourceInfo: CustomStringConvertible {
 	
 	/// Column number within the line.
 	fileprivate(set) internal var column: Int
+}
+
+extension SourceInfo: CustomStringConvertible {
+	
+	var description: String {
+		return "\(filename.lastPathComponent)[\(line):\(column)]"
+	}
 }

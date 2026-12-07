@@ -45,7 +45,7 @@ class ObjectiveCParser: Task {
 		
 		// Prepare clang translation unit with the given path.
 		let index = clang_createIndex(0, 0)
-		let flags = CXTranslationUnit_Incomplete.rawValue + CXTranslationUnit_SkipFunctionBodies.rawValue + CXTranslationUnit_DetailedPreprocessingRecord.rawValue
+		let flags = CXTranslationUnit_None.rawValue // CXTranslationUnit_Incomplete.rawValue + CXTranslationUnit_SkipFunctionBodies.rawValue + CXTranslationUnit_DetailedPreprocessingRecord.rawValue
 		let translationUnit = clang_parseTranslationUnit(index, parsePath, nil, 0, nil, 0, flags)
 		
 		// Parse all tokens.
