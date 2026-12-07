@@ -1,68 +1,227 @@
--- Lmlm: Organize files, merge PDFs, zip images, and log results locally
-set localFolder to (path to downloads folder as text)
-set pdfFolder to (localFolder & "PDFs:")
-set imgFolder to (localFolder & "Images:")
-set logFile to (localFolder & "Lmlm_Report.txt")
+-- LMLM Downloads automation
+-- Organizes top-level Downloads files, merges every eligible PDF, archives images,
+-- and writes a fresh operation report. Pass --dry-run to preview without changes.
 
-tell application "Finder"
-    -- Create folders if they don’t exist
-    if not (exists folder pdfFolder) then
-        make new folder at localFolder with properties {name:"PDFs"}
-    end if
-    if not (exists folder imgFolder) then
-        make new folder at localFolder with properties {name:"Images"}
-    end if
-    
-    -- Move files into folders
-    set fileList to every file of folder localFolder
-    repeat with f in fileList
-        set fileName to name of f
-        if fileName ends with ".pdf" then
-            move f to folder pdfFolder
-        else if fileName ends with ".jpg" or fileName ends with ".png" then
-            move f to folder imgFolder
+on run argv
+    set dryRun to false
+    repeat with argumentValue in argv
+        if (argumentValue as text) is "--dry-run" then
+            set dryRun to true
+        else
+            error "Unknown argument: " & (argumentValue as text) & ". Supported argument: --dry-run." number 64
         end if
     end repeat
-end tell
 
--- Merge PDFs
-set mergedPath to (POSIX path of pdfFolder & "merged.pdf")
-set pdfFiles to {}
-tell application "Finder"
-    set pdfFiles to files of folder pdfFolder
-end tell
+    set downloadsAlias to (path to downloads folder)
+    set downloadsPOSIX to POSIX path of downloadsAlias
+    set pdfFolderPOSIX to downloadsPOSIX & "PDFs/"
+    set imageFolderPOSIX to downloadsPOSIX & "Images/"
+    set reportPOSIX to downloadsPOSIX & "Lmlm_Report.txt"
+    set movedPDFNames to {}
+    set movedImageNames to {}
+    set operationErrors to {}
 
-set pdfPaths to {}
-set pdfNames to {}
-repeat with f in pdfFiles
-    set end of pdfPaths to (POSIX path of (f as alias))
-    set end of pdfNames to (name of f)
-end repeat
+    tell application "Finder"
+        if not dryRun then
+            if not (exists folder "PDFs" of downloadsAlias) then
+                make new folder at downloadsAlias with properties {name:"PDFs"}
+            end if
+            if not (exists folder "Images" of downloadsAlias) then
+                make new folder at downloadsAlias with properties {name:"Images"}
+            end if
+        end if
+        set downloadFiles to every file of downloadsAlias
+    end tell
 
-set pdfCount to (count of pdfPaths)
-if pdfCount > 1 then
-    do shell script "pdfunite " & (quoted form of (item 1 of pdfPaths)) & " " & (quoted form of (item 2 of pdfPaths)) & " " & quoted form of mergedPath
-end if
+    -- Move only matching top-level files. Generated outputs are not top-level inputs.
+    repeat with sourceFile in downloadFiles
+        tell application "Finder" to set sourceName to name of sourceFile
+        if my hasExtension(sourceName, ".pdf") then
+            if dryRun then
+                set end of movedPDFNames to sourceName
+            else
+                try
+                    tell application "Finder" to move sourceFile to (folder "PDFs" of downloadsAlias)
+                    set end of movedPDFNames to sourceName
+                on error errorMessage number errorNumber
+                    set end of operationErrors to "Could not move " & sourceName & ": " & errorMessage & " (" & errorNumber & ")"
+                end try
+            end if
+        else if my hasExtension(sourceName, ".jpg") or my hasExtension(sourceName, ".jpeg") or my hasExtension(sourceName, ".png") then
+            if dryRun then
+                set end of movedImageNames to sourceName
+            else
+                try
+                    tell application "Finder" to move sourceFile to (folder "Images" of downloadsAlias)
+                    set end of movedImageNames to sourceName
+                on error errorMessage number errorNumber
+                    set end of operationErrors to "Could not move " & sourceName & ": " & errorMessage & " (" & errorNumber & ")"
+                end try
+            end if
+        end if
+    end repeat
 
--- Zip Images
-set zipPath to (POSIX path of imgFolder & "images.zip")
-do shell script "cd " & quoted form of (POSIX path of imgFolder) & " && zip -r " & quoted form of zipPath & " ."
-tell application "Finder"
-    set imgFiles to files of folder imgFolder
-end tell
+    set pdfSourcePaths to {}
+    set imageSourcePaths to {}
 
-set imgNames to {}
-repeat with f in imgFiles
-    set end of imgNames to (name of f)
-end repeat
-set imgCount to (count of imgNames)
+    if dryRun then
+        -- A preview includes files that would be moved, but never performs filesystem writes.
+        repeat with sourceName in movedPDFNames
+            set end of pdfSourcePaths to pdfFolderPOSIX & (sourceName as text)
+        end repeat
+        repeat with sourceName in movedImageNames
+            set end of imageSourcePaths to imageFolderPOSIX & (sourceName as text)
+        end repeat
+    else
+        tell application "Finder"
+            set pdfFolderFiles to every file of (folder "PDFs" of downloadsAlias)
+            set imageFolderFiles to every file of (folder "Images" of downloadsAlias)
+        end tell
 
--- Write Detailed Log Report
-set logText to "Lmlm Report:" & return & ¬
-    "Merged PDFs (" & pdfCount & "): " & (pdfNames as string) & return & ¬
-    "Zipped Images (" & imgCount & "): " & (imgNames as string) & return & ¬
-    "Report generated at: " & (current date) & return
+        repeat with currentFile in pdfFolderFiles
+            tell application "Finder" to set currentName to name of currentFile
+            if my hasExtension(currentName, ".pdf") and not my isMergedOutput(currentName) then
+                set end of pdfSourcePaths to POSIX path of (currentFile as alias)
+            end if
+        end repeat
 
-set logFileRef to open for access file logFile with write permission
-write logText to logFileRef starting at 0
-close access logFileRef
+        repeat with currentFile in imageFolderFiles
+            tell application "Finder" to set currentName to name of currentFile
+            if (my hasExtension(currentName, ".jpg") or my hasExtension(currentName, ".jpeg") or my hasExtension(currentName, ".png")) and not my isImageArchive(currentName) then
+                set end of imageSourcePaths to POSIX path of (currentFile as alias)
+            end if
+        end repeat
+    end if
+
+    set pdfSourcePaths to my sortTextList(pdfSourcePaths)
+    set imageSourcePaths to my sortTextList(imageSourcePaths)
+    set pdfCount to count of pdfSourcePaths
+    set imageCount to count of imageSourcePaths
+    set pdfResult to "No PDF merge required."
+    set imageResult to "No image archive required."
+
+    if pdfCount > 1 then
+        if dryRun then
+            set pdfResult to "DRY RUN: would merge " & pdfCount & " PDFs into merged.pdf."
+        else
+            set temporaryDirectory to ""
+            try
+                set temporaryDirectory to do shell script "mktemp -d " & quoted form of (pdfFolderPOSIX & ".lmlm-merge.XXXXXX")
+                set temporaryOutput to temporaryDirectory & "/merged.pdf"
+                set mergeCommand to "command -v pdfunite >/dev/null 2>&1 || { echo 'Required dependency not found: pdfunite (Poppler).' >&2; exit 127; }; pdfunite"
+                repeat with sourcePath in pdfSourcePaths
+                    set mergeCommand to mergeCommand & " " & quoted form of (sourcePath as text)
+                end repeat
+                set mergeCommand to mergeCommand & " " & quoted form of temporaryOutput
+                do shell script mergeCommand
+                do shell script "mv -f " & quoted form of temporaryOutput & " " & quoted form of (pdfFolderPOSIX & "merged.pdf")
+                set pdfResult to "Merged " & pdfCount & " PDFs into merged.pdf."
+            on error errorMessage number errorNumber
+                set pdfResult to "PDF merge failed: " & errorMessage & " (" & errorNumber & ")"
+                set end of operationErrors to pdfResult
+            end try
+            if temporaryDirectory is not "" then
+                try
+                    do shell script "rm -rf " & quoted form of temporaryDirectory
+                end try
+            end if
+        end if
+    else if pdfCount is 1 then
+        set pdfResult to "One PDF found; no merge performed."
+    end if
+
+    if imageCount > 0 then
+        if dryRun then
+            set imageResult to "DRY RUN: would archive " & imageCount & " images into images.zip."
+        else
+            set temporaryDirectory to ""
+            try
+                set temporaryDirectory to do shell script "mktemp -d " & quoted form of (imageFolderPOSIX & ".lmlm-archive.XXXXXX")
+                set temporaryOutput to temporaryDirectory & "/images.zip"
+                set archiveCommand to "command -v zip >/dev/null 2>&1 || { echo 'Required dependency not found: zip.' >&2; exit 127; }; zip -q -j " & quoted form of temporaryOutput
+                repeat with sourcePath in imageSourcePaths
+                    set archiveCommand to archiveCommand & " " & quoted form of (sourcePath as text)
+                end repeat
+                do shell script archiveCommand
+                do shell script "mv -f " & quoted form of temporaryOutput & " " & quoted form of (imageFolderPOSIX & "images.zip")
+                set imageResult to "Archived " & imageCount & " images into images.zip."
+            on error errorMessage number errorNumber
+                set imageResult to "Image archive failed: " & errorMessage & " (" & errorNumber & ")"
+                set end of operationErrors to imageResult
+            end try
+            if temporaryDirectory is not "" then
+                try
+                    do shell script "rm -rf " & quoted form of temporaryDirectory
+                end try
+            end if
+        end if
+    end if
+
+    set reportLines to {"LMLM Downloads Report", "Mode: " & (if dryRun then "DRY RUN (no changes made)" else "EXECUTION"), "PDF files moved in this run: " & (count of movedPDFNames), "Image files moved in this run: " & (count of movedImageNames), pdfResult, imageResult, "Completed: " & (current date)}
+    if (count of operationErrors) > 0 then
+        set reportLines to reportLines & {"", "Errors:"} & operationErrors
+    else
+        set reportLines to reportLines & {"Errors: none"}
+    end if
+    set reportText to my joinText(reportLines)
+
+    if not dryRun then
+        try
+            set reportFile to open for access (POSIX file reportPOSIX) with write permission
+            set eof of reportFile to 0
+            write reportText to reportFile
+            close access reportFile
+        on error errorMessage number errorNumber
+            try
+                close access (POSIX file reportPOSIX)
+            end try
+            error "Could not write report: " & errorMessage number errorNumber
+        end try
+    end if
+
+    return reportText
+end run
+
+on hasExtension(fileName, extensionText)
+    ignoring case
+        if fileName ends with extensionText then return true
+    end ignoring
+    return false
+end hasExtension
+
+on isMergedOutput(fileName)
+    ignoring case
+        if fileName is "merged.pdf" then return true
+    end ignoring
+    return false
+end isMergedOutput
+
+on isImageArchive(fileName)
+    ignoring case
+        if fileName is "images.zip" then return true
+    end ignoring
+    return false
+end isImageArchive
+
+on sortTextList(inputList)
+    set sortedList to inputList
+    set itemCount to count of sortedList
+    repeat with i from 1 to itemCount
+        repeat with j from (i + 1) to itemCount
+            if (item j of sortedList as text) comes before (item i of sortedList as text) then
+                set temporaryItem to item i of sortedList
+                set item i of sortedList to item j of sortedList
+                set item j of sortedList to temporaryItem
+            end if
+        end repeat
+    end repeat
+    return sortedList
+end sortTextList
+
+on joinText(inputList)
+    set previousDelimiters to AppleScript's text item delimiters
+    set AppleScript's text item delimiters to return
+    set outputText to inputList as text
+    set AppleScript's text item delimiters to previousDelimiters
+    return outputText
+end joinText
