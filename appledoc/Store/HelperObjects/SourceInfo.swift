@@ -19,13 +19,13 @@ struct SourceInfo {
 	// MARK: - Properties
 	
 	/// Full path and filename.
-	let filename: String
+	fileprivate(set) internal var filename: String
 	
 	/// Line number within the file.
-	let line: Int
+	fileprivate(set) internal var line: Int
 	
 	/// Column number within the line.
-	let column: Int
+	fileprivate(set) internal var column: Int
 }
 
 extension SourceInfo: CustomStringConvertible {
