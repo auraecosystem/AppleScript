@@ -1,36 +1,32 @@
--- Reference Script 0: Operators, Expressions, and Mathematical Computations
-use AppleScript 
+use AppleScript version "2.4"
 
--- 1. Mathematical Operators
-set mathAdd to 10 + 5
-set mathSub to 10 - 5
-set mathMul to 10 * 5
-set mathDiv to 10 / 5
-set mathDivFractional to 10 ÷ 2
-set mathDivInt to 10 div 3
-set mathMod to 10 mod 3
-set mathExp to 10 ^ 2
+-- Arithmetic edge cases
+set divisionTest to 7 / 2
+set integerDivisionTest to 7 div 2
+set moduloTest to 7 mod 2
+set exponentTest to 2 ^ 10
 
--- 2. Boolean Logic Operators
-set logicAnd to (true and false)
-set logicOr to (true or false)
-set logicNot to not logicAnd
+-- Boolean combinations
+set andTest to (true and true)
+set orTest to (false or true)
+set notTest to not false
 
--- 3. Comparison Operators
-set compEq to (5 = 5)
-set compNeq to (5 ≠ 6)
-set compGt to (5 > 4)
-set compLt to (4 < 5)
-set compGte to (5 ≥ 5)
-set compLte to (4 ≤ 5)
+-- Nested expressions
+set nestedMath to (10 + 5) * 2
+set nestedLogic to ((5 > 3) and (10 < 20))
 
--- 4. String and List Specific Operators
-set strConcat to "Hello" & " World"
-set checkStarts to strConcat starts with "Hello"
-set checkEnds to strConcat ends with "World"
-set checkContains to strConcat contains "o"
-set checkContained to "o" is contained by strConcat
+-- String operations
+set textA to "Apple"
+set textB to "Script"
+set combinedText to textA & textB
 
--- 5. Reference Operators
-set dataList to {10, 20, 30}
-set listRef to a reference to dataList
+-- List operations
+set numbers to {10, 20, 30, 40}
+set firstNumber to item 1 of numbers
+set lastNumber to item -1 of numbers
+set listCount to count of numbers
+
+-- Reference
+set listReference to a reference to numbers
+
+return {divisionTest, integerDivisionTest, moduloTest, exponentTest, nestedMath, nestedLogic, combinedText, firstNumber, lastNumber, listCount}
