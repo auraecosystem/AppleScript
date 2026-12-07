@@ -1,7 +1,152 @@
 -- 1. Use statement (requires AppleScript 2.3+; uncomment if needed)
 -- use scripting additions
 -- use framework "Foundation"
+-- use lmlm.AppleScript
+-- Organizes PDF and image files, merges PDFs, and creates an images ZIP.
+-- Merge requires pdfunite; install via Homebrew with: brew install poppler
+-- ZIP requires the system-provided zip command.
 
+use framework "Foundation"
+use scripting additions
+
+on isMissingApplication(appName)
+	try
+		tell application "System Events"
+			return not (exists application process appName)
+		end tell
+	on error
+		return true
+	end try
+end isMissingApplication
+
+on quotedPathsFrom(itemsList)
+	set pathsOut to {}
+	repeat with anItem in itemsList
+		set end of pathsOut to quoted form of (POSIX path of (anItem as alias))
+	end repeat
+	return pathsOut
+end quotedPathsFrom
+
+on ensureFolderAt(parentPath, folderName)
+	set folderPath to parentPath & folderName & ":"
+	tell application "Finder"
+		if not (exists folder folderPath) then
+			make new folder at (parentPath as alias) with properties {name:folderName}
+		end
+	end tell
+	return folderPath
+end ensureFolderAt
+
+on appendLog(logReference, message)
+	try
+		write (message & linefeed) to logReference starting at eof
+	on error errMsg number errNum
+		error "Could not append to log: " & errMsg number errNum
+	end try
+end appendLog
+
+try
+	set downloadFolder to (path to downloads folder)
+	set localFolder to downloadFolder as text
+	set pdfFolder to ensureFolderAt(localFolder, "PDFs")
+	set imgFolder to ensureFolderAt(localFolder, "Images")
+	set logFile to localFolder & "Lmlm_Report.txt"
+
+	set logReference to open for access (logFile as alias) with write permission
+	close access logReference
+on error
+	set logReference to missing value
+end try
+
+set logMessages to {"Lmlm Report", "Generated: " & (current date) as text}
+
+tell application "Finder"
+	set downloadedFiles to every file of folder localFolder
+	
+	repeat with aFile in downloadedFiles
+		set fileName to name of aFile
+		set lowerName to (do shell script "printf %s " & quoted form of fileName & " | tr '[:upper:]' '[:lower:]'")
+		
+		if lowerName ends with ".pdf" then
+			move aFile to folder pdfFolder
+			set end of logMessages to "Moved PDF: " & fileName
+		else if lowerName ends with ".jpg" or lowerName ends with ".jpeg" or lowerName ends with ".png" or lowerName ends with ".heic" then
+			move aFile to folder imgFolder
+			set end of logMessages to "Moved image: " & fileName
+		end if
+	end repeat
+end tell
+
+-- Merge PDF files.
+set mergedPDFName to "merged.pdf"
+set mergedPDFAlias to missing value
+set pdfNames to {}
+
+tell application "Finder"
+	set pdfFiles to every file of folder pdfFolder whose name extension is "pdf"
+	repeat with aFile in pdfFiles
+		set end of pdfNames to name of aFile
+	end repeat
+end tell
+
+if (count of pdfFiles) > 1 then
+	set pdfArguments to quotedPathsFrom(pdfFiles)
+	set mergedPOSIX to (POSIX path of (pdfFolder as alias)) & mergedPDFName
+	set pdfArgumentsText to pdfArguments as text
+	
+	try
+		do shell script "pdfunite " & pdfArgumentsText & " " & quoted form of mergedPOSIX
+		set mergedPDFAlias to POSIX file mergedPOSIX
+		set end of logMessages to "Merged PDFs: " & (count of pdfFiles)
+		set end of logMessages to "Merged output: " & mergedPDFName
+	on error errMsg number errNum
+		set end of logMessages to "PDF merge failed (" & errNum & "): " & errMsg
+	end try
+else
+	set end of logMessages to "PDF merge skipped: fewer than 2 PDF files found"
+end if
+
+-- Zip image files.
+set imgNames to {}
+
+tell application "Finder"
+	set imgFiles to every file of folder imgFolder
+	repeat with anImage in imgFiles
+		set end of imgNames to name of anImage
+	end repeat
+end tell
+
+set zipPOSIX to (POSIX path of (imgFolder as alias)) & "images.zip"
+
+try
+	set imgFolderPOSIX to POSIX path of (imgFolder as alias)
+	do shell script "cd " & quoted form of imgFolderPOSIX & " && zip -r -q " & quoted form of zipPOSIX & " . -x " & quoted form of zipPOSIX
+	set end of logMessages to "Zipped images: " & (count of imgFiles)
+	set end of logMessages to "ZIP output: images.zip"
+on error errMsg number errNum
+	set end of logMessages to "Image ZIP failed (" & errNum & "): " & errMsg
+end try
+
+-- Write the report atomically.
+set reportText to ""
+repeat with aMessage in logMessages
+	set reportText to reportText & aMessage & linefeed
+end repeat
+set reportText to reportText & "PDF files: " & (pdfNames as text) & linefeed
+set reportText to reportText & "Image files: " & (imgNames as text) & linefeed
+
+try
+	set reportAlias to POSIX file ((POSIX path of downloadFolder) & "Lmlm_Report.txt")
+	set logReference to open for access reportAlias with write permission
+	set eof of logReference to 0
+	write reportText to logReference
+	close access logReference
+on error errMsg number errNum
+	try
+		close access
+	end try
+	display dialog "Could not write the report:" & linefeed & linefeed & errMsg buttons {"OK"} default button 1
+end try
 -- 2. Global and local variable declarations
 global globalCounter
 set globalCounter to 0
