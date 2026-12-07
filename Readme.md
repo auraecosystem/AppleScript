@@ -22,10 +22,16 @@ Preview the planned operation without creating folders, moving files, creating a
 osascript Lmlm.applescript --dry-run
 ```
 
-Execute the automation:
+Execute the automation with an interactive confirmation prompt:
 
 ```sh
 osascript Lmlm.applescript
+```
+
+After reviewing the preview, automation can be run without the prompt using:
+
+```sh
+osascript Lmlm.applescript --yes
 ```
 
 ### Dependencies
