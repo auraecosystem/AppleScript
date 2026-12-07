@@ -157,7 +157,12 @@ on run argv
         end if
     end if
 
-    set reportLines to {"LMLM Downloads Report", "Mode: " & (if dryRun then "DRY RUN (no changes made)" else "EXECUTION"), "PDF files moved in this run: " & (count of movedPDFNames), "Image files moved in this run: " & (count of movedImageNames), pdfResult, imageResult, "Completed: " & (current date)}
+    if dryRun then
+        set modeLabel to "DRY RUN (no changes made)"
+    else
+        set modeLabel to "EXECUTION"
+    end if
+    set reportLines to {"LMLM Downloads Report", "Mode: " & modeLabel, "PDF files moved in this run: " & (count of movedPDFNames), "Image files moved in this run: " & (count of movedImageNames), pdfResult, imageResult, "Completed: " & (current date)}
     if (count of operationErrors) > 0 then
         set reportLines to reportLines & {"", "Errors:"} & operationErrors
     else
