@@ -4,13 +4,20 @@
 
 on run argv
     set dryRun to false
+    set skipConfirmation to false
     repeat with argumentValue in argv
         if (argumentValue as text) is "--dry-run" then
             set dryRun to true
+        else if (argumentValue as text) is "--yes" then
+            set skipConfirmation to true
         else
-            error "Unknown argument: " & (argumentValue as text) & ". Supported argument: --dry-run." number 64
+            error "Unknown argument: " & (argumentValue as text) & ". Supported arguments: --dry-run, --yes." number 64
         end if
     end repeat
+
+    if not dryRun and not skipConfirmation then
+        display dialog "LMLM will move matching files from Downloads into PDFs and Images, then create or replace the generated output files. Review with --dry-run first." with title "LMLM Downloads Automation" buttons {"Cancel", "Continue"} default button "Continue" cancel button "Cancel"
+    end if
 
     set downloadsAlias to (path to downloads folder)
     set downloadsPOSIX to POSIX path of downloadsAlias
@@ -178,9 +185,9 @@ on run argv
             close access reportFile
         on error errorMessage number errorNumber
             try
-                close access (POSIX file reportPOSIX)
+                close access reportFile
             end try
-            error "Could not write report: " & errorMessage number errorNumber
+            error ("Could not write report: " & errorMessage) number errorNumber
         end try
     end if
 
