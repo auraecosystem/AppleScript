@@ -44,3 +44,17 @@ omg_one_meme='!!1!' # the 1 is not a typo
 # http://knowyourmeme.com/memes/the-1-phenomenon
 echo "Alcatraz successfully installed$omg_one_meme$beer " \
      "Please restart your Xcode ($XCODE_VERSION)."
+
+python -m pip install -r requirements.txt
+
+# Validate
+python tools/asc.py document.asc
+
+# Render to stdout
+python tools/render.py document.asc
+
+# Render to a file
+python tools/render.py document.asc --output output.html
+
+# Run tests
+python -m unittest discover -s tests -v
