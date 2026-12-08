@@ -5,7 +5,7 @@ def default_pods
     # ParseKit '0.0.0.2010.4.29' using latest RegexKitLite
     pod 'ParseKit', :podspec => 'Specs/ParseKit.podspec'
     # Discount '2.1.5a' with configure and make
-    pod 'Discount', :podspec => 'Specs/Discount.podspec'
+    pod 'Discount', :podspec => 'Specs/discount.podspec'
     pod 'GRMustache', '~> 7.0.2'
     pod 'Minizip/minishared', :git => 'https://github.com/nmoinvaz/minizip.git'
     pod 'DDMinizip', :podspec => 'Specs/DDMinizip.podspec'
