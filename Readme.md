@@ -46,7 +46,7 @@ The script does not install dependencies. If a required command is missing, that
 
 The `appledoc/` source tree and `appledoc.xcodeproj` are retained as a separate legacy Objective-C documentation subsystem. They are not the LMLM automation runtime. The legacy project currently uses an older Swift/Xcode configuration; the modern automation workflow validates AppleScript compilation and does not claim that the legacy AppleDoc application builds successfully.
 
-See the repository's [Style Guide](documents/Style%20Guide.md) and [Contribution Guide](documents/Contribution%20Guide.md).
+See the repository's [Style Guide](documents/Style-Guide.md) and [Contribution Guide](documents/Contribution-Guide.md).
 
 ## License
 
