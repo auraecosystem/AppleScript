@@ -43,6 +43,7 @@
 ## {{strings.objectMethods.instanceMethodsTitle}}
 {{#instanceMethods}}
 {{>Method}}
+{{/instanceMethods}}
 {{/hasInstanceMethods}}
 {{/object.methods}}
 
