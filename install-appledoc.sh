@@ -21,28 +21,45 @@ EOF
 
 while getopts "hb:t:" OPTION
 do
-	case $OPTION in
-		h) usage
-		   exit 0;;
-		b)
-		   BINARY_DIR=$OPTARG;;
-		t)
-		   INSTALL_TEMPLATES="YES"
+    case $OPTION in
+        h) usage
+           exit 0;;
+        b)
+           BINARY_DIR=$OPTARG;;
+        t)
+           INSTALL_TEMPLATES="YES"
            echo "arg is = $OPTARG"
-		   if [ "$OPTARG" != "default" ]; then
-		      TEMPLATES_DIR=$OPTARG
-		   fi
-		   ;;
-		[?])
-			usage
-			exit 1;;
-	esac
+           if [ "$OPTARG" != "default" ]; then
+              TEMPLATES_DIR=$OPTARG
+           fi
+           ;;
+        [?])
+            usage
+            exit 1;;
+    esac
 done
 
-echo "Building..."
-xcodebuild -workspace appledoc.xcworkspace -scheme appledoc -derivedDataPath /tmp -configuration Release install
+BUILD_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/appledoc-build.XXXXXX")"
+trap 'rm -rf "$BUILD_ROOT"' EXIT
+DERIVED_DATA="$BUILD_ROOT/DerivedData"
+DSTROOT="$BUILD_ROOT/DSTROOT"
+BUILT_BINARY="$DSTROOT/usr/local/bin/appledoc"
 
-install -v /tmp/Build/Intermediates.noindex/ArchiveIntermediates/appledoc/InstallationBuildProductsLocation/usr/local/bin/appledoc "$BINARY_DIR"
+echo "Building..."
+xcodebuild -workspace appledoc.xcworkspace \
+    -scheme appledoc \
+    -derivedDataPath "$DERIVED_DATA" \
+    -configuration Release \
+    DSTROOT="$DSTROOT" \
+    install
+
+if [ ! -x "$BUILT_BINARY" ]; then
+    echo "error: Expected installed binary was not created at '$BUILT_BINARY'." >&2
+    exit 1
+fi
+
+echo "Installing binary to $BINARY_DIR"
+install -v "$BUILT_BINARY" "$BINARY_DIR"
 
 if [ "$INSTALL_TEMPLATES" == "YES" ]; then
     echo "Copying templates to $TEMPLATES_DIR"
