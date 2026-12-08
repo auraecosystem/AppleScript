@@ -43,7 +43,6 @@
 ## {{strings.objectMethods.instanceMethodsTitle}}
 {{#instanceMethods}}
 {{>Method}}
-{{/instanceMethods}}
 {{/hasInstanceMethods}}
 {{/object.methods}}
 
@@ -121,7 +120,7 @@ Section TaskTitle
 EndSection
 
 Section TaskMethod
-[{{>TaskSelector}}]({{htmlLocalReference}}) {{#isProperty}}*{{strings.objectTasks.property}}*{{/isProperty}} {{#isRequired}}*{{strings.objectTasks.requiredMethod}}*{{/isRequired}}  
+[{{>TaskSelector}}](#{{htmlReferenceName}}) {{#isProperty}}*{{strings.objectTasks.property}}*{{/isProperty}} {{#isRequired}}*{{strings.objectTasks.requiredMethod}}*{{/isRequired}}  
 EndSection
 
 Section TaskSelector
